@@ -357,7 +357,7 @@ class Bot:
         elif cmd == "inbox":
             self.show_inbox(chat)
         elif cmd == "push":
-            self.ask_push(chat)
+            self.start_push(chat)
         elif cmd == "cancel":
             if self.pending and self.pending.get("kind") == "seriesaliasgroup":
                 return self.cancel_series_ingest(chat)
@@ -730,18 +730,8 @@ class Bot:
             return self.say(chat, f"Cleared {n}.", [[("🏠 Menu", "m:main")]])
 
         if head == "push":
-            if rest == "ask":
-                return self.ask_push(chat)
-            if rest == "go":
-                if not any(self.queue.count(d) for d in self.devices.all()):
-                    return self.say(chat, "Nothing queued.",
-                                    [[("🏠 Menu", "m:main")]])
-                # Said here rather than inside the push, and before anything
-                # slow: finding readers takes seconds, and the worker may be
-                # busy with something else entirely. A tap that produces
-                # silence reads as a tap that missed.
-                self.say(chat, "📡 Listening for readers…")
-                return self.submit(chat, lambda: self.push_all(chat))
+            if rest in ("ask", "go"):          # "go": Ready buttons still in chats
+                return self.start_push(chat)
             action, _, token = rest.partition(":")
             if action == "dev":                # one reader, from its own menu
                 dev_id = self.tokens.get(token)
@@ -4321,18 +4311,16 @@ class Bot:
 
     # -- push --------------------------------------------------------------
 
-    def ask_push(self, chat) -> None:
-        saved = self.devices.all()
-        waiting = [(e["name"], self.queue.count(d)) for d, e in saved.items()
-                   if self.queue.count(d)]
-        if not waiting:
+    def start_push(self, chat) -> None:
+        """Push now means now: nothing to confirm first."""
+        if not any(self.queue.count(d) for d in self.devices.all()):
             return self.say(chat, "Nothing queued.", [[("🏠 Menu", "m:main")]])
-        which = "\n".join(f"· {html.escape(n)}: {c}" for n, c in waiting)
-        self.say(chat,
-                 f"📤 Ready to go:\n{which}\n\nOn each reader you want filled: "
-                 f"<b>Home → File Transfer → Join a Network</b>, then tap Ready. "
-                 f"Every reader that answers gets its own queue; the rest wait.",
-                 [[("✅ Ready", "push:go")], [("🏠 Menu", "m:main")]])
+        # Said here rather than inside the push, and before anything slow:
+        # finding readers takes seconds, and the worker may be busy with
+        # something else entirely. A tap that produces silence reads as a tap
+        # that missed.
+        self.say(chat, "📡 Listening for readers…")
+        self.submit(chat, lambda: self.push_all(chat))
 
     def push_all(self, chat) -> None:
         """Every saved reader that answers gets its own queue, one after the
@@ -4352,12 +4340,11 @@ class Bot:
                             [[("📤 Queues", "m:q"), ("🏠 Menu", "m:main")]])
         for dev_id in targets:
             self.push_one(chat, dev_id)
-        lines = ["📤 Pushed to " + ", ".join(
-            f"<b>{html.escape(saved[d]['name'])}</b>" for d in targets) + "."]
+        # Each push already ended in its own report; only an absence is news.
         if waiting:
-            lines.append("Not answering, still queued: " + ", ".join(
-                f"{html.escape(saved[d]['name'])} ({self.queue.count(d)})" for d in waiting))
-        self.say(chat, "\n".join(lines), [[("📤 Queues", "m:q"), ("🏠 Menu", "m:main")]])
+            self.say(chat, "Not answering, still queued: " + ", ".join(
+                f"{html.escape(saved[d]['name'])} ({self.queue.count(d)})" for d in waiting),
+                [[("📤 Queues", "m:q"), ("🏠 Menu", "m:main")]])
 
     # -- delivering by itself -----------------------------------------------
 

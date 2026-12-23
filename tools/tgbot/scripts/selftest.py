@@ -410,10 +410,12 @@ def check_push_is_all_or_nothing(tmp: Path) -> None:
     orig_find = suite.device.find_devices
     suite.device.find_devices = lambda candidates=(): []
     tg.sent.clear()
-    bot.handle(cb("push:go"))
+    bot.handle(cb("push:ask"))
     suite.device.find_devices = orig_find
-    check("tapping Ready is acknowledged before anything slow happens",
-          tg.sent and "Listening" in tg.sent[0]["text"],
+    check("Push now searches at once: acknowledged, with nothing to confirm",
+          tg.sent and "Listening" in tg.sent[0]["text"]
+          and not any(b[1] == "push:go" for s in tg.sent
+                      for row in (s["keyboard"] or []) for b in row),
           tg.sent[0]["text"] if tg.sent else "silence")
     check("nothing is removed — wallpapers or books",
           len(bot.queue) == 2, str(bot.queue.items()))
@@ -2865,7 +2867,7 @@ def check_readers(tmp: Path) -> None:
         uploaded.clear()
         x3_before = bot.queue.count(TEST_DEV)
         tg.sent.clear()
-        bot.handle(cb("push:go"))
+        bot.handle(cb("push:ask"))
         check("Push all pushes the readers that answer, and keeps the others' queues",
               pushed and all(h == "10.0.0.5" for h, _ in pushed)
               and bot.queue.count(TEST_DEV) < x3_before and bot.queue.count(PRO_DEV) == 1
@@ -2873,7 +2875,7 @@ def check_readers(tmp: Path) -> None:
               str((pushed, tg.sent[-1]["text"])))
         answering[:] = []
         tg.sent.clear()
-        bot.handle(cb("push:go"))
+        bot.handle(cb("push:ask"))
         check("... and with none answering, nothing changes and it says so",
               bot.queue.count(PRO_DEV) == 1
               and any("No reader" in m["text"] for m in tg.sent), str(tg.sent[-1]))

@@ -354,11 +354,10 @@ Push stays the way to deliver; `watch_iface` in the config picks the network
 on a machine with several, and `python3 scripts/mdns_watch.py` shows what
 arrives.
 
-**📤 Queues → 📲 Push all** (or 📲 Push now anywhere) lists what is waiting per
-reader, tells you to open File Transfer on the readers you want filled, then
-waits for **✅ Ready**. One search, then **every saved reader that answers gets
+**📤 Queues → 📲 Push all** (or 📲 Push now anywhere) pushes at once, with
+nothing to confirm. One search, then **every saved reader that answers gets
 its own queue**, one after the other, each with its own report; the ones that
-do not answer keep theirs, and a closing line names them. A single reader's
+do not answer keep theirs, and a closing line names them if there are any. A single reader's
 menu has **📤 Push its queue** for just that one. That tap is acknowledged *immediately*, before anything
 slow runs — finding the reader takes seconds and the worker may be busy with
 something else, and a tap that produces silence reads as a tap that missed.
