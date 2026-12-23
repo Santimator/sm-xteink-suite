@@ -678,7 +678,7 @@ ASCII, and `{searchTerms}` is substituted before that encoding runs).*
 | Auth | HTTP Basic, sent preemptively, and **only when username and password are both non-empty** |
 | Redirects | Followed by hand, max 5 hops; any final status but 200 is a failure |
 | Downloads | Saved to the SD root as `<author> - <title>.epub`, sanitized to 100 bytes — so two books with the same author and title overwrite each other |
-| Download name setting | `opdsFilenameFormat`: 0 author–title (default), 1 title–author, 2 title alone, and since **2.1.0** 3 = the name the server gives (source-read, not device-confirmed). `tools/opds-server/` sends `<slug>.epub` in `Content-Disposition`, so with 3 it is two books with the same *slug* that share a name |
+| Download name setting | `opdsFilenameFormat`: 0 author–title (default), 1 title–author, 2 title alone, and since **2.1.0** 3 = the name the server gives (source-read, not device-confirmed). 2.1 prefers `filename*` over `filename`; `tools/opds-server/` sends the book's real filename there (and `<slug>.epub` in `filename`), so with 3 it is two books with the same *filename* in different folders that overwrite each other |
 | Servers stored | Up to 8 (Settings → System → OPDS Servers) |
 
 ## Building `.cpfont` fonts — the rules that matter

@@ -496,6 +496,7 @@ def check_push_is_all_or_nothing(tmp: Path) -> None:
     during_upload = []
     try:
         bot.device_host = lambda: ("10.0.0.5", {})
+        bot.refresh_inventory = lambda host=None: None      # no card to list
         suite.slim_book = lambda src, cache, model="x3": {
             "path": Path(src), "before": 4, "after": 4,
             "saved": 0, "used": False,
@@ -549,12 +550,12 @@ def check_push_is_all_or_nothing(tmp: Path) -> None:
 
 
 def served_filename(root: Path, book: dict) -> str:
-    """The Content-Disposition filename a real opds-server sends for a book.
+    """The `filename*` a real opds-server sends for a book, decoded.
 
     In a child process: opds-server has its own `config.py`, which must not
     shadow the bot's here."""
     code = """
-import sys, threading, urllib.request
+import sys, threading, urllib.parse, urllib.request
 from pathlib import Path
 sys.path.insert(0, "tools/opds-server/scripts")
 import serve_opds
@@ -564,7 +565,8 @@ httpd = serve_opds.create_server({
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{httpd.server_address[1]}/book/{sys.argv[2]}/x.epub"
 with urllib.request.urlopen(url, timeout=10) as response:
-    print(response.headers.get_filename())
+    header = response.headers["Content-Disposition"]
+print(urllib.parse.unquote(header.split("filename*=UTF-8''")[1]))
 """
     rc, out, err = suite.run([suite.PY, "-c", code, root, book["id"]], timeout=30)
     return out.strip() or err
@@ -631,7 +633,7 @@ def check_book_delivery(tmp: Path) -> None:
         name = suite.device_book_name("Tirso de Molina", "Los alcaldes: encontrados",
                                       host="h", path=served)
         check("server naming: the push name is the one opds-server sends",
-              name == header == "Los-alcaldes-encontrados.epub", f"{name} / {header}")
+              name == header == "alcaldes.epub", f"{name} / {header}")
         check("... and a book outside the catalog stays Author - Title",
               suite.device_book_name("Nadie", "Suelto", host="h", path=loose)
               == "Nadie - Suelto.epub")
@@ -640,6 +642,24 @@ def check_book_delivery(tmp: Path) -> None:
              {"author": "Nadie", "title": "Suelto", "path": str(loose)}], "h")
         check("... and the card listing is matched by the same names",
               candidates == [[header], ["Nadie - Suelto.epub"]], str(candidates))
+
+        # Two Chinese titles whose slugs both boil down to "HSK-3".
+        hanzi = tmp / "hanzi-names"
+        for title in ("诚实的重要 (HSK 3)", "门那边的人 (HSK 3)"):
+            make_epub(hanzi / f"{title}.epub", title, "分级读物")
+        rc, out, err = suite.run([
+            suite.PY, "tools/opds-server/scripts/library.py", "--json",
+            "--root", str(hanzi)])
+        twins = json.loads(out)
+        suite.library = lambda: twins
+        names = [suite.device_book_name(b["author"], b["title"], host="h",
+                                        path=b["path"]) for b in twins["books"]]
+        check("... and two Chinese titles sharing a slug keep their own names",
+              len({b["slug"] for b in twins["books"]}) == 1
+              and set(names) == {"诚实的重要 (HSK 3).epub", "门那边的人 (HSK 3).epub"}
+              and names == [served_filename(hanzi, b) for b in twins["books"]],
+              str(names))
+        suite.library = lambda: catalog
 
         # The path has to survive the trip from the queue to the name.
         bot, tg = make_bot(tmp)

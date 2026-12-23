@@ -607,15 +607,15 @@ def rescan_device_fonts(host: str) -> None:
 SLEEP_DIR = "/sleep-overlay"
 
 
-def _server_book_name(slug: str) -> str:
+def _server_book_name(stem: str) -> str:
     """What the reader calls a download when it keeps the server's name:
-    opds-server sends `<slug>.epub` in Content-Disposition."""
-    return opds_client.sanitize_filename(slug) + ".epub"
+    opds-server sends the book's own filename in Content-Disposition."""
+    return opds_client.sanitize_filename(stem) + ".epub"
 
 
-def _catalog_slugs() -> dict:
-    """{absolute path: slug} for every book opds-server would serve."""
-    return {book["path"]: book["slug"] for book in library()["books"]}
+def _catalog_stems() -> dict:
+    """{absolute path: filename stem} for every book opds-server would serve."""
+    return {book["path"]: Path(book["path"]).stem for book in library()["books"]}
 
 
 def device_book_name(author: str, title: str, host: str | None = None,
@@ -628,8 +628,8 @@ def device_book_name(author: str, title: str, host: str | None = None,
     setting (`opdsFilenameFormat`), so when the reader is in front of us we ask
     it rather than assuming the default.
 
-    Set to the server's name (2.1.0), the name comes from the catalog entry for
-    `path`. A book the catalog does not hold stays "Author - Title".
+    Set to the server's name (2.1.0), the name is the file's own, if the catalog
+    holds `path`. A book the catalog does not hold stays "Author - Title".
     """
     fmt = opds_client.FILENAME_AUTHOR_TITLE
     if host:
@@ -638,9 +638,9 @@ def device_book_name(author: str, title: str, host: str | None = None,
         except (DeviceError, TypeError, ValueError):
             pass
     if fmt == opds_client.FILENAME_SERVER and path:
-        slug = _catalog_slugs().get(str(Path(path).resolve()))
-        if slug:
-            return _server_book_name(slug)
+        stem = _catalog_stems().get(str(Path(path).resolve()))
+        if stem:
+            return _server_book_name(stem)
     return opds_client.opds_book_filename(author or "", title or "", fmt)
 
 
@@ -655,12 +655,12 @@ def device_book_name_candidates(books: list, host: str) -> list:
         fmt = int(device.setting_value(host, "opdsFilenameFormat", fmt))
     except (DeviceError, TypeError, ValueError):
         pass
-    slugs = _catalog_slugs() if fmt == opds_client.FILENAME_SERVER else {}
+    stems = _catalog_stems() if fmt == opds_client.FILENAME_SERVER else {}
     candidates = []
     for book in books:
-        slug = slugs.get(book.get("path"))
-        if slug:
-            candidates.append([_server_book_name(slug)])
+        stem = stems.get(book.get("path"))
+        if stem:
+            candidates.append([_server_book_name(stem)])
             continue
         titles = [book.get("title", "")]
         if book.get("base_title") and book["base_title"] not in titles:

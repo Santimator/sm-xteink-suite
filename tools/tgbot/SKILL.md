@@ -636,7 +636,7 @@ one from the push, one from a later download. The layout is a
 alone or, since 2.1.0, the name the server gives), so the bot reads it from
 `/api/settings` while the reader is in front of it rather than assuming the
 default. For the server's name it looks the book up in the catalog by path and
-uses `<slug>.epub`, which is what opds-server sends; a book that is not in the
+uses the file's own name, which is what opds-server sends; a book that is not in the
 catalog stays author–title.
 
 **📚 Library** is one unified index. A standalone book occupies one row; a

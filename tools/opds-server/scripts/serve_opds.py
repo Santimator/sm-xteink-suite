@@ -414,8 +414,11 @@ class OpdsHandler(BaseHTTPRequestHandler):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", feeds.EPUB_TYPE)
             self.send_header("Content-Length", str(size))
+            # CrossPoint 2.1 can name the download after this, and prefers
+            # filename*: the real name, where the ASCII slug loses all hanzi.
             self.send_header("Content-Disposition",
-                             f'attachment; filename="{book.slug}.epub"')
+                             f'attachment; filename="{book.slug}.epub"; '
+                             f"filename*=UTF-8''{quote(source.name, safe='')}")
             self.send_header("Accept-Ranges", "none")
             self.end_headers()
             if self.command != "HEAD":
