@@ -632,10 +632,13 @@ The name it lands under is not ours to choose: it comes from
 `crosspoint_client.opds_book_filename`, the port of the firmware's own
 `opdsBookFilename`, byte budget and trailing-dot trim included. Get that wrong
 and the reader ends up holding two copies of every book you touched twice —
-one from the push, one from a later download. Since 1.5.0 the layout is a
-*device setting* (`opdsFilenameFormat`: author–title, title–author, or title
-alone), so the bot reads it from `/api/settings` while the reader is in front
-of it rather than assuming the default.
+one from the push, one from a later download. The layout is a
+*device setting* (`opdsFilenameFormat`: author–title, title–author, title
+alone or, since 2.1.0, the name the server gives), so the bot reads it from
+`/api/settings` while the reader is in front of it rather than assuming the
+default. For the server's name it looks the book up in the catalog by path and
+uses `<slug>.epub`, which is what opds-server sends; a book that is not in the
+catalog stays author–title.
 
 **📚 Library** is one unified index. A standalone book occupies one row; a
 series also occupies one row no matter how many volumes it contains. Opening a

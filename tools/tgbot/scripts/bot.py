@@ -4572,7 +4572,7 @@ class Bot:
                     # book and later downloading it produce one file, not two.
                     name = suite.device_book_name(meta.get("author", ""),
                                                   meta.get("title", item["label"]),
-                                                  host=host)
+                                                  host=host, path=item["path"])
                     # Slimming belongs to the push, not to the queue: queueing
                     # only warms the cache. Whatever route a book took to get
                     # here — queued days ago, cache since cleared, or never

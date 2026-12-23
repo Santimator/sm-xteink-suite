@@ -45,10 +45,10 @@ python3 -m venv .venv
 - Scripts measure, transform, check. Never invent. Typed JSON/file I/O, non-zero exit on failed gate.
 - Device-facing change (EPUB output, fonts, feed) → read `extras/readers.md` first. It marks device-confirmed vs inferred; keep that distinction when you edit it.
 - Feed markup → the opds-server selftest's oracle is a port of the device's own OPDS client. Valid OPDS ≠ readable by this device. Same pattern for wallpapers: the oracle is a port of the firmware's BMP reader, and valid BMP ≠ drawn as computed.
-- Delivery to the device: OPDS is a **book-only pull** (`application/epub+zip`, SD root). Anything else — wallpapers, fonts, settings — is a push to the file-transfer web server. A book *can* also be pushed there (`tools/tgbot/` offers it); if you do, name it exactly as the OPDS client would (`crosspoint_client.opds_book_filename`) or the card ends up with two copies. `extras/readers.md` has the API.
+- Delivery to the device: OPDS is a **book-only pull** (`application/epub+zip`, SD root). Anything else — wallpapers, fonts, settings — is a push to the file-transfer web server. A book *can* also be pushed there (`tools/tgbot/` offers it); if you do, name it exactly as the OPDS client would (`device_book_name` in `tools/tgbot/scripts/suite.py`) or the card ends up with two copies. `extras/readers.md` has the API.
 - Two device targets, the **X3** (default everywhere) and the **X4 Pro**, both
-  on CrossPoint. Anything that sizes pixels for a panel takes `--device
-  x3|x4pro`: the wallpaper maker, the slimmer, pdf2epub, the cover. The bot
+  on CrossPoint. Supported versions: **1.6.5** and **2.1.0**. Anything that
+  sizes pixels for a panel takes `--device x3|x4pro`: the wallpaper maker, the slimmer, pdf2epub, the cover. The bot
   gets it from the saved reader it is working for. Panel sizes, and the name
   each reader reports for itself in `/api/status`, live in one table,
   `epub-builder/scripts/devices.py`; size pixels from it, never from a literal.

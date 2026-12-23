@@ -7,9 +7,10 @@ find sophisticated tools like an AI-assisted PDF to EPUB converter (that might
 or might not work) or something as simple as a custom Chinese font I like.
 
 This is a project I do for myself to make my life around my Xteink readers
-easier and better — an **X3** and an **X4 Pro**, both on **CrossPoint 1.6.5**,
-and that's what everything here is built for. Each chapter says what was
-actually tested, on which reader and which firmware. Feel free to add, comment, fork,
+easier and better — an **X3** on **CrossPoint 1.6.5** and an **X4 Pro** on
+**CrossPoint 2.1.0**, and those two versions are what everything here is built
+for. Each chapter says what was actually tested, on which reader and which
+firmware. Feel free to add, comment, fork,
 use… I am not a super huge fan of locking tools or info behind copyright stuff
 so whatever I did, it's yours to use. This is particularly true in these new
 times where AI is actually doing a lot of it and my Claude is no different from

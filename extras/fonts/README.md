@@ -29,14 +29,12 @@ has not yet been used to device-confirm these families. See `../readers.md`,
 **Why six sizes (8, 10, 12, 14, 16, 18) — for the three CJK families.**
 `NaskhFull` and `LinguisticsPro` ship four (12–18); their sections below say
 why. 12–18 are reading sizes. 8, 10 and
-12 are what CrossPoint **1.5.0+** loads to draw CJK in the *interface* — the
+12 are what CrossPoint loads to draw CJK in the *interface* — the
 chapter list, the library, the file browser — because the built-in UI fonts are
 missing CJK. It matches by exact point size, so a missing UI size means those
-rows stay unreadable (blank on 1.5.0's predecessor 1.4.1, where the fallback
-didn't exist at all). Full story in `../readers.md`, "CJK in the interface".
-Two consequences: Settings → Reader → Font Size will also offer 8 and 10 as
-reading sizes, and on firmware older than 1.5.0 the extra files are simply
-inert.
+rows stay unreadable. Full story in `../readers.md`, "CJK in the interface".
+One consequence: Settings → Reader → Font Size will also offer 8 and 10 as
+reading sizes.
 
 **Get these files with GitHub's Download button or a clone — never with "save
 link as", which hands you the HTML page under a `.cpfont` name.** Then verify

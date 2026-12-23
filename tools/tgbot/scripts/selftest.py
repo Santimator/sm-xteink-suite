@@ -339,7 +339,7 @@ def check_queue(tmp: Path) -> None:
 
         suite.upload_book = lambda host, path, name: uploaded.append(Path(path))
         bot.device_host = lambda: ("10.0.0.5", {})
-        suite.device_book_name = lambda a, t, host=None: "A - Fat.epub"
+        suite.device_book_name = lambda a, t, host=None, path=None: "A - Fat.epub"
         bot.do_push(bot.user_id)
         check("the push sends the slim copy, not the original",
               uploaded == [slim_out], str(uploaded))
@@ -498,7 +498,7 @@ def check_push_is_all_or_nothing(tmp: Path) -> None:
             "path": Path(src), "before": 4, "after": 4,
             "saved": 0, "used": False,
         }
-        suite.device_book_name = lambda author, title, host=None: f"{title}.epub"
+        suite.device_book_name = lambda author, title, host=None, path=None: f"{title}.epub"
 
         def upload(host, path, name):
             during_upload.append((name, tg.sent[-1]["text"]))
@@ -546,6 +546,28 @@ def check_push_is_all_or_nothing(tmp: Path) -> None:
 # -- 4b. books reach the card under the catalog's own name -----------------
 
 
+def served_filename(root: Path, book: dict) -> str:
+    """The Content-Disposition filename a real opds-server sends for a book.
+
+    In a child process: opds-server has its own `config.py`, which must not
+    shadow the bot's here."""
+    code = """
+import sys, threading, urllib.request
+from pathlib import Path
+sys.path.insert(0, "tools/opds-server/scripts")
+import serve_opds
+httpd = serve_opds.create_server({
+    "host": "127.0.0.1", "port": 0, "library_roots": [Path(sys.argv[1])],
+    "exclude": [], "page_size": 50, "catalog_title": "t", "public_url": ""})
+threading.Thread(target=httpd.serve_forever, daemon=True).start()
+url = f"http://127.0.0.1:{httpd.server_address[1]}/book/{sys.argv[2]}/x.epub"
+with urllib.request.urlopen(url, timeout=10) as response:
+    print(response.headers.get_filename())
+"""
+    rc, out, err = suite.run([suite.PY, "-c", code, root, book["id"]], timeout=30)
+    return out.strip() or err
+
+
 def check_book_delivery(tmp: Path) -> None:
     """A book pushed and the same book pulled must be ONE file on the card."""
     print("\nbooks on the SD card:")
@@ -563,6 +585,8 @@ def check_book_delivery(tmp: Path) -> None:
     # Reading it as a map raised "'list' object has no attribute 'get'" in the
     # middle of a push, which is exactly where it costs the most.
     orig_req = suite.device.request
+    orig_library, orig_slim = suite.library, suite.slim_book
+    orig_upload = suite.upload_book
     live_shape = [{"key": "sleepScreen", "type": "enum", "value": 2},
                   {"key": "opdsFilenameFormat", "type": "enum", "value": 1,
                    "options": ["Author - Title", "Title - Author", "Title"]}]
@@ -588,8 +612,52 @@ def check_book_delivery(tmp: Path) -> None:
                   "LOTR 1 - The Fellowship of the Ring - J. R. R. Tolkien.epub",
                   "The Fellowship of the Ring - J. R. R. Tolkien.epub",
               ]], str(candidates))
+
+        # 3 (firmware 2.1.0): the reader keeps the server's name. The oracle is
+        # the header a real opds-server sends for this very book.
+        live_shape[1]["value"] = 3
+        shelf = tmp / "server-names"
+        served = make_epub(shelf / "alcaldes.epub", "Los alcaldes: encontrados",
+                           "Tirso de Molina")
+        loose = make_epub(tmp / "loose.epub", "Suelto", "Nadie")
+        rc, out, err = suite.run([
+            suite.PY, "tools/opds-server/scripts/library.py", "--json",
+            "--root", str(shelf)])
+        catalog = json.loads(out)
+        suite.library = lambda: catalog
+        header = served_filename(shelf, catalog["books"][0])
+        name = suite.device_book_name("Tirso de Molina", "Los alcaldes: encontrados",
+                                      host="h", path=served)
+        check("server naming: the push name is the one opds-server sends",
+              name == header == "Los-alcaldes-encontrados.epub", f"{name} / {header}")
+        check("... and a book outside the catalog stays Author - Title",
+              suite.device_book_name("Nadie", "Suelto", host="h", path=loose)
+              == "Nadie - Suelto.epub")
+        candidates = suite.device_book_name_candidates(
+            [catalog["books"][0],
+             {"author": "Nadie", "title": "Suelto", "path": str(loose)}], "h")
+        check("... and the card listing is matched by the same names",
+              candidates == [[header], ["Nadie - Suelto.epub"]], str(candidates))
+
+        # The path has to survive the trip from the queue to the name.
+        bot, tg = make_bot(tmp)
+        bot.queue.add("book", str(served), "Los alcaldes", device=TEST_DEV,
+                      meta={"author": "Tirso de Molina",
+                            "title": "Los alcaldes: encontrados"})
+        bot.device_host = lambda: ("h", {})
+        bot.refresh_inventory = lambda host=None: None
+        suite.slim_book = lambda src, cache, model="x3": {
+            "path": src, "before": 1, "after": 1, "saved": 0, "used": False}
+        pushed = []
+        suite.upload_book = lambda host, path, name: pushed.append(name)
+        bot.do_push(bot.user_id)
+        check("... and a queued book is pushed under it", pushed == [header],
+              str(pushed))
     finally:
         suite.device.request = orig_req
+        suite.library = orig_library
+        suite.slim_book = orig_slim
+        suite.upload_book = orig_upload
 
     long_title = "A" * 200
     name = suite.device_book_name("Author", long_title)
@@ -2611,7 +2679,7 @@ def check_readers(tmp: Path) -> None:
                                                    "items": [{"name": Path(f).name, "ok": True}
                                                              for f in files]})
         suite.upload_book = lambda host, path, name: uploaded.append((host, name))
-        suite.device_book_name = lambda a, t, host=None: f"{t}.epub"
+        suite.device_book_name = lambda a, t, host=None, path=None: f"{t}.epub"
 
         # 📲 Device searches: the saved X3 is off, a new X4 Pro answers.
         answering[:] = ["10.0.0.7"]

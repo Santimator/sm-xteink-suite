@@ -1,7 +1,7 @@
 # Device notes — Xteink X3 and X4 Pro
 
 The suite targets two readers, both on **CrossPoint** (open-source firmware;
-**1.6.5** stable as of 2026-10): the **Xteink X3** (ESP32-C3, ~400 KB RAM,
+supported versions **1.6.5** and **2.1.0**): the **Xteink X3** (ESP32-C3, ~400 KB RAM,
 528×792 e-ink, the default everywhere) and the **Xteink X4 Pro** (ESP32-S3,
 8 MB PSRAM, 480×800, its own `-x4pro` firmware build). Books reach them over
 WiFi from the suite's own OPDS server (`tools/opds-server/`) or by SD card.
@@ -10,13 +10,13 @@ marked otherwise; X4 Pro results are marked where they exist.
 
 ## The working recipe (confirmed end-to-end)
 
-1. **Firmware:** CrossPoint **1.5.0 or newer** — the suite runs **1.6.5**,
-   and the X4 Pro needs its own build (`1.6.5-x4pro`) — (web-flash from
-   https://crosspointreader.com/; stock is restorable the same way). Stock
+1. **Firmware:** CrossPoint **1.6.5** or **2.1.0** — the X3 here runs 1.6.5,
+   the X4 Pro 2.1.0, and the X4 Pro needs its own `x4pro` build — (web-flash
+   from https://crosspointreader.com/; stock is restorable the same way). Stock
    firmware ships no CJK glyphs at all — hanzi render as tofu boxes — so it is
-   not an option for Chinese. 1.5.0 is the floor because it is the first
-   release that renders CJK in the *interface* (chapter list, library, file
-   browser) — see "CJK in the interface" below.
+   not an option for Chinese. **2.1.0 is source-read, not yet
+   device-confirmed** (2026-12): the endpoints the bot uses, identification by
+   MAC, the mDNS announcement and `sleepScreen` = 7 are compatible with 1.6.5.
 2. **Font:** copy a family folder from `extras/fonts/` to the SD card under
    `/fonts/`, power-cycle (fonts scan once at boot), select it under Settings →
    Reader → Font Family. **`WenZilla/`** is the recommended Chinese font — LXGW
@@ -46,7 +46,7 @@ marked otherwise; X4 Pro results are marked where they exist.
 | `reading_style: after` (trailing pinyin) | Works — the X3 default |
 | Embedded EPUB fonts (`@font-face`) | Ignored — the renderer only rasterizes pre-converted `.cpfont` bitmaps; never fatten the books with fonts |
 | Glossary/internal links | Harmless; not tappable (no touchscreen) — kept for phone reading |
-| CJK in *interface* text (TOC, library, browser) | Needs 1.5.0 **and** 8/10/12 pt `.cpfont` sizes — see below. On 1.4.1 those rows render **blank** |
+| CJK in *interface* text (TOC, library, browser) | Needs 8/10/12 pt `.cpfont` sizes — see below |
 | Arabic body text (bidi + contextual joining) | **Works** — right-to-left order and joined letterforms are the firmware's own, and correct. Needs an SD font carrying the *presentation forms*; no built-in reading font does. `NaskhFull` device-confirmed 2026-08 |
 | Bulgarian body text | `LinguisticsPro` supplies modern Bulgarian Cyrillic as direct cmap glyphs, not inert `locl BGR` alternates. Source/bitmap validated; device confirmation pending |
 
@@ -678,6 +678,7 @@ ASCII, and `{searchTerms}` is substituted before that encoding runs).*
 | Auth | HTTP Basic, sent preemptively, and **only when username and password are both non-empty** |
 | Redirects | Followed by hand, max 5 hops; any final status but 200 is a failure |
 | Downloads | Saved to the SD root as `<author> - <title>.epub`, sanitized to 100 bytes — so two books with the same author and title overwrite each other |
+| Download name setting | `opdsFilenameFormat`: 0 author–title (default), 1 title–author, 2 title alone, and since **2.1.0** 3 = the name the server gives (source-read, not device-confirmed). `tools/opds-server/` sends `<slug>.epub` in `Content-Disposition`, so with 3 it is two books with the same *slug* that share a name |
 | Servers stored | Up to 8 (Settings → System → OPDS Servers) |
 
 ## Building `.cpfont` fonts — the rules that matter

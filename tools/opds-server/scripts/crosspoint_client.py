@@ -269,6 +269,7 @@ def sanitize_filename(name: str, max_bytes: int = 100) -> str:
 FILENAME_AUTHOR_TITLE = 0
 FILENAME_TITLE_AUTHOR = 1
 FILENAME_TITLE_ONLY = 2
+FILENAME_SERVER = 3     # 2.1.0: the name in the server's Content-Disposition
 
 
 def opds_book_filename(author: str, title: str, fmt: int = FILENAME_AUTHOR_TITLE) -> str:
