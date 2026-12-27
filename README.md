@@ -234,6 +234,8 @@ Docs: [`tools/opds-server/SKILL.md`](tools/opds-server/SKILL.md)
 
 ## 7. The sleep screen
 
+[Six transparent wallpapers](extras/wallpapers/) are ready to use on the X3 and X4 Pro. The gallery shows how they look over a page of text.
+
 **Tested:** device-confirmed, 2026-08 — an X3 drew a wallpaper built here as
 its sleep screen, converted and pushed from the Telegram bot without a terminal
 in the loop. Two earlier versions were wrong in ways only the panel revealed (a
